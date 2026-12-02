@@ -16,13 +16,18 @@ App Flutter (web/móvil) que:
 - googleapis, googleapis_auth, mime, path
 
 ## Configuración HiveMQ
-En `lib/main.dart` define:
-```dart
-static const _host = '<tu-host>.s1.eu.hivemq.cloud';
-static const _username = '<usuario>';
-static const _password = '<clave>';
-static const _clientId = 'flutter-client';
+Las credenciales no van en el código: se pasan al compilar con `--dart-define`
+(guárdalas en un archivo `dart_defines.json` fuera de git):
+```json
+{
+  "MQTT_HOST": "<tu-host>.s1.eu.hivemq.cloud",
+  "MQTT_USERNAME": "<usuario>",
+  "MQTT_PASSWORD": "<clave>",
+  "MQTT_CLIENT_ID": "fire-detector-app"
+}
 ```
+Usa en HiveMQ un usuario con permisos solo sobre los tópicos de la app: en la versión web
+las credenciales viajan al navegador.
 - Web usa WebSocket seguro (wss://host:8884/mqtt) en `mqtt_client_factory_web.dart`.
 - Móvil/escritorio usa TLS por puerto 8883 en `mqtt_client_factory_io.dart`. Si tu instancia requiere certificado propio o WS, ajusta aquí.
 
@@ -35,8 +40,8 @@ static const _clientId = 'flutter-client';
 ## Ejecutar
 ```bash
 flutter pub get
-flutter run -d chrome        # web
-flutter run -d android       # dispositivo/emulador Android
+flutter run -d chrome  --dart-define-from-file=dart_defines.json   # web
+flutter run -d android --dart-define-from-file=dart_defines.json   # Android
 ```
 
 ## Flujo en la app
@@ -46,7 +51,7 @@ flutter run -d android       # dispositivo/emulador Android
 
 ## Build APK
 ```bash
-flutter build apk
+flutter build apk --dart-define-from-file=dart_defines.json
 ```
 
 ## Notas de seguridad

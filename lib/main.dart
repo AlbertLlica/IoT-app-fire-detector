@@ -41,10 +41,10 @@ class MqttPage extends StatefulWidget {
 }
 
 class _MqttPageState extends State<MqttPage> {
-  static const _host = 'c7bdc5a9cfe14052b0590a8a5952d7eb.s1.eu.hivemq.cloud';
-  static const _username = 'levi123';
-  static const _password = 'Levi_123';
-  static const _clientId = 'flutter-client';
+  static const _host = String.fromEnvironment('MQTT_HOST');
+  static const _username = String.fromEnvironment('MQTT_USERNAME');
+  static const _password = String.fromEnvironment('MQTT_PASSWORD');
+  static const _clientId = String.fromEnvironment('MQTT_CLIENT_ID', defaultValue: 'fire-detector-app');
   static const _autoAudioSeconds = 3;
   static const _cooldownSeconds = 60;
 
