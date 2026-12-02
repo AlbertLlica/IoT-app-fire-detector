@@ -23,7 +23,8 @@ Las credenciales no van en el código: se pasan al compilar con `--dart-define`
   "MQTT_HOST": "<tu-host>.s1.eu.hivemq.cloud",
   "MQTT_USERNAME": "<usuario>",
   "MQTT_PASSWORD": "<clave>",
-  "MQTT_CLIENT_ID": "fire-detector-app"
+  "MQTT_CLIENT_ID": "fire-detector-app",
+  "UPLOAD_SIGNER_URL": "https://fire-signer-xxxx.run.app"
 }
 ```
 Usa en HiveMQ un usuario con permisos solo sobre los tópicos de la app: en la versión web
@@ -55,4 +56,6 @@ flutter build apk --dart-define-from-file=dart_defines.json
 ```
 
 ## Notas de seguridad
-- No uses el JSON de service account en producción. Implementa backend que genere Signed URLs o reciba el archivo y lo suba al bucket.
+- La app no lleva credenciales de GCP: pide una URL firmada al servicio [`signer/`](signer/README.md)
+  (Cloud Run) y sube el archivo con un `PUT`. La URL caduca a los 10 minutos y solo admite imágenes y audio.
+- Las credenciales de HiveMQ se pasan con `--dart-define` y nunca se guardan en el repositorio.

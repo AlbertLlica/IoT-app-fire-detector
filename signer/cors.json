@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://<tu-app>.web.app"],
+    "method": ["PUT"],
+    "responseHeader": ["Content-Type"],
+    "maxAgeSeconds": 3600
+  }
+]

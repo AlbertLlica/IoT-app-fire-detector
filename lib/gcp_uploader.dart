@@ -1,64 +1,58 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/services.dart' show rootBundle;
-import 'package:googleapis/storage/v1.dart';
-import 'package:googleapis_auth/auth_io.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:http/http.dart' as http;
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 
+/// Sube archivos a Cloud Storage con URLs firmadas.
+///
+/// La app no lleva credenciales: pide una URL de subida temporal al servicio
+/// `signer/` (Cloud Run) y envía el archivo con un PUT a esa URL.
+/// La URL del servicio se pasa al compilar: `--dart-define=UPLOAD_SIGNER_URL=https://...`
 class GcpStorageUploader {
   GcpStorageUploader._();
   static final GcpStorageUploader instance = GcpStorageUploader._();
 
-  static const String _bucketName = 'test-setup';
-  static const _scopes = [StorageApi.devstorageFullControlScope];
-
-  Future<StorageApi>? _api;
-
-  Future<StorageApi> _getApi() async {
-    if (_api != null) return _api!;
-
-    _api = () async {
-      final jsonStr = await rootBundle.loadString('lib/gcp.json');
-      final creds = ServiceAccountCredentials.fromJson(
-        json.decode(jsonStr) as Map,
-      );
-      final client = await clientViaServiceAccount(creds, _scopes);
-      return StorageApi(client);
-    }();
-    return _api!;
-  }
+  static const String _signerUrl = String.fromEnvironment('UPLOAD_SIGNER_URL');
 
   Future<String> uploadFile({
     required String filePath,
     String? objectName,
   }) async {
-    final file = File(filePath);
-    if (!file.existsSync()) {
-      throw Exception('El archivo no existe: $filePath');
+    if (_signerUrl.isEmpty) {
+      throw Exception('Falta UPLOAD_SIGNER_URL (--dart-define).');
     }
 
-    final api = await _getApi();
-    final contentType = lookupMimeType(filePath) ?? 'application/octet-stream';
-    final media = Media(
-      file.openRead(),
-      await file.length(),
-      contentType: contentType,
+    // XFile funciona con rutas locales (móvil/escritorio) y con blobs (web).
+    final file = XFile(filePath);
+    final bytes = await file.readAsBytes();
+    final contentType =
+        file.mimeType ?? lookupMimeType(filePath) ?? 'application/octet-stream';
+    final name = objectName ?? p.basename(filePath);
+
+    final signRes = await http.post(
+      Uri.parse(_signerUrl),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'filename': name,
+        'contentType': contentType,
+        'size': bytes.length,
+      }),
     );
+    if (signRes.statusCode != 200) {
+      throw Exception('No se pudo firmar la subida (${signRes.statusCode}): ${signRes.body}');
+    }
+    final signed = jsonDecode(signRes.body) as Map<String, dynamic>;
 
-    final name =
-        objectName ??
-        'uploads/${DateTime.now().millisecondsSinceEpoch}_${p.basename(filePath)}';
-
-    final inserted = await api.objects.insert(
-      Object()..name = name,
-      _bucketName,
-      uploadMedia: media,
+    final putRes = await http.put(
+      Uri.parse(signed['uploadUrl'] as String),
+      headers: {'Content-Type': contentType},
+      body: bytes,
     );
-
-    final bucket = inserted.bucket ?? _bucketName;
-    final objName = inserted.name ?? name;
-    return 'https://storage.googleapis.com/$bucket/$objName';
+    if (putRes.statusCode != 200) {
+      throw Exception('Error al subir el archivo (${putRes.statusCode}).');
+    }
+    return signed['publicUrl'] as String;
   }
 }
