@@ -16,6 +16,9 @@ class GcpStorageUploader {
 
   static const String _signerUrl = String.fromEnvironment('UPLOAD_SIGNER_URL');
 
+  /// false si la app se compiló sin `UPLOAD_SIGNER_URL` (modo demo: no sube nada).
+  bool get enabled => _signerUrl.isNotEmpty;
+
   Future<String> uploadFile({
     required String filePath,
     String? objectName,

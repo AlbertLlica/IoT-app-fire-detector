@@ -1,0 +1,8 @@
+{
+  // Publica la versión web (build/web) como Worker de archivos estáticos en Cloudflare.
+  // flutter build web --release && npx wrangler deploy
+  "name": "fire-detector",
+  "compatibility_date": "2025-12-01",
+  "assets": { "directory": "./build/web", "not_found_handling": "single-page-application" },
+  "workers_dev": true
+}

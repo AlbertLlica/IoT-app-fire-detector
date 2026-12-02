@@ -1,9 +1,14 @@
-# Flutter Multiplatform – MQTT + Carga a GCP
+# Fire Detector – App IoT de detección de incendios
+
+**Demo web:** https://fire-detector.albertllica.workers.dev (modo demo: pulsa "Simular alerta").
 
 App Flutter (web/móvil) que:
-- Se conecta a HiveMQ Cloud vía MQTT.
-- Captura foto (cámara) y audio (micrófono), los sube a Google Cloud Storage usando un service account (lib/gcp.json) y muestra las URLs.
-- En móvil permite previsualizar la foto y reproducir el audio grabado.
+- Escucha las alertas del sensor de fuego por MQTT (HiveMQ Cloud).
+- Ante cada alerta captura automáticamente una foto y 3 s de audio como evidencia, los sube a Google Cloud Storage con URLs firmadas y publica el nombre de la foto en el tópico `pic`. Después espera 60 s antes de la siguiente captura.
+- Permite tomar fotos y grabar audio a mano, escucharlo y subirlo.
+- Muestra el estado de la conexión, un panel de alerta con cuenta atrás y un registro de eventos. La interfaz se adapta a móvil y escritorio.
+
+Sin `MQTT_HOST` la app arranca en **modo demo** ("Simular alerta"), y sin `UPLOAD_SIGNER_URL` no sube nada a la nube.
 
 ## Requisitos
 - Flutter 3.10+ y SDK de Android/iOS configurados.
@@ -46,9 +51,15 @@ flutter run -d android --dart-define-from-file=dart_defines.json   # Android
 ```
 
 ## Flujo en la app
-1) Conectar y suscribir a un tópico MQTT.
-2) Tomar foto → se muestra preview → “Enviar foto” sube a GCP y muestra la URL.
-3) Grabar audio → “Reproducir” para escucharlo → “Enviar audio” lo sube a GCP y muestra la URL.
+1) Conectar y escuchar un tópico MQTT (o "Simular alerta" en modo demo).
+2) Al llegar una alerta: foto + audio automáticos → subida a GCP → mensaje en `pic` → 60 s de espera.
+3) Manual: "Tomar foto" / "Subir foto" y "Grabar" / "Escuchar" / "Subir".
+
+## Publicar la versión web (Cloudflare, gratis)
+```bash
+flutter build web --release            # añade --dart-define-from-file=dart_defines.json para la versión conectada
+npx wrangler deploy                    # usa wrangler.jsonc (Worker de archivos estáticos)
+```
 
 ## Build APK
 ```bash
